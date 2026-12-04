@@ -1,6 +1,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_main.h>
+#include "sdl3_splash.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -678,9 +679,9 @@ static bool apply_palette_brightness(ShooterApp *app, Uint8 level)
         level = 16;
     }
     for (index = 0; index < 256; ++index) {
-        faded[index].r = (Uint8)(((unsigned int)app->palette.base[index].r * level) / 16U);
-        faded[index].g = (Uint8)(((unsigned int)app->palette.base[index].g * level) / 16U);
-        faded[index].b = (Uint8)(((unsigned int)app->palette.base[index].b * level) / 16U);
+        faded[index].r = (Uint8)(((unsigned int)app->palette.base[index].r * level) >> 4);
+        faded[index].g = (Uint8)(((unsigned int)app->palette.base[index].g * level) >> 4);
+        faded[index].b = (Uint8)(((unsigned int)app->palette.base[index].b * level) >> 4);
         faded[index].a = SDL_ALPHA_OPAQUE;
     }
     if (!set_surface_palette(app->canvas, faded)) {
@@ -881,16 +882,22 @@ static const Glyph font_5x7[] = {
 
 static const Uint8 *find_glyph(char character)
 {
-    size_t index;
-    static const Uint8 blank[7] = { 0,0,0,0,0,0,0 };
+    static Uint8 lut[256][7];
+    static bool lut_ready = false;
 
-    character = (char)toupper((unsigned char)character);
-    for (index = 0; index < ARRAY_COUNT(font_5x7); ++index) {
-        if (font_5x7[index].character == character) {
-            return font_5x7[index].rows;
+    if (!lut_ready) {
+        size_t index;
+        memset(lut, 0, sizeof(lut));
+        for (index = 0; index < ARRAY_COUNT(font_5x7); ++index) {
+            unsigned char c = (unsigned char)font_5x7[index].character;
+            memcpy(lut[c], font_5x7[index].rows, 7);
+            if (c >= 'A' && c <= 'Z') {
+                memcpy(lut[c + ('a' - 'A')], font_5x7[index].rows, 7);
+            }
         }
+        lut_ready = true;
     }
-    return blank;
+    return lut[(unsigned char)character];
 }
 
 static void clear_canvas(SDL_Surface *surface)
@@ -2788,7 +2795,11 @@ static void fade_out_before_exit(ShooterApp *app)
         const Uint64 now = SDL_GetTicks();
         update_palette_fade(app, now);
         feed_audio_queue(app);
-        (void)draw_frame(app, now);
+        if (app->canvas == app->window_surface) {
+            (void)SDL_UpdateWindowSurfaceRects(app->window, NULL, 0);
+        } else {
+            (void)draw_frame(app, now);
+        }
         SDL_Delay(FADE_STEP_MS);
     }
 }
@@ -2914,7 +2925,8 @@ int main(int argc, char **argv)
 
     video_ready = initialize_video(&app);
     if (video_ready) {
-        (void)load_splash_bitmap(&app, SPLASH_BMP);
+        bool saved_music_enabled = app.settings.music_enabled;
+        SDL3SplashResult intro_result;
         (void)load_sprite(&app, &app.ship, SHIP_BMP, "playerShip2_blue");
         (void)load_sprite(&app, &app.ufos[PATTERN_WAVE], UFO_BLUE_BMP, "ufoBlue");
         (void)load_sprite(&app, &app.ufos[PATTERN_ZIGZAG], UFO_YELLOW_BMP, "ufoYellow");
@@ -2922,14 +2934,27 @@ int main(int argc, char **argv)
         (void)load_sprite(&app, &app.ufos[PATTERN_DRIFT], UFO_GREEN_BMP, "ufoGreen");
         (void)load_sprite(&app, &app.laser_sprite, LASER_BMP, "laserRed02");
         initialize_joystick(&app);
+        app.settings.music_enabled = false;
         initialize_audio(&app);
-        initialize_game(&app, SDL_GetTicks());
-        app.palette.target_brightness = 16;
-        app.palette.last_step_ticks = SDL_GetTicks();
-        (void)save_settings(&app);
-        run_ok = run_shooter(&app);
-        fade_out_before_exit(&app);
-        exit_status = run_ok ? 0 : 1;
+        /* Show shared SDL3-DOS splash BEFORE loading UFO.BMP so the two 64 KB
+         * full-screen bitmaps never coexist in 2 MB 386SX RAM. */
+        intro_result = sdl3_splash_show(app.window, app.canvas,
+                                        app.audio.ready ? app.audio.stream : NULL,
+                                        "SPLASH");
+        app.settings.music_enabled = saved_music_enabled;
+        LOG("SDL3-DOS splash result=%d", (int)intro_result);
+        if (intro_result == SDL3_SPLASH_QUIT) {
+            exit_status = 0;
+        } else {
+            (void)load_splash_bitmap(&app, SPLASH_BMP);
+            initialize_game(&app, SDL_GetTicks());
+            app.palette.target_brightness = 16;
+            app.palette.last_step_ticks = SDL_GetTicks();
+            (void)save_settings(&app);
+            run_ok = run_shooter(&app);
+            fade_out_before_exit(&app);
+            exit_status = run_ok ? 0 : 1;
+        }
     } else if (log_enabled) {
         fprintf(stderr, "SHOOTER could not initialize the display. See %s if writable.\n",
                 LOG_FILE);

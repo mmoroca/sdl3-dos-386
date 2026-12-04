@@ -1,6 +1,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_main.h>
+#include "sdl3_splash.h"
 
 #include <ctype.h>
 #include <limits.h>
@@ -3277,6 +3278,13 @@ int main(int argc, char **argv)
 
     load_and_prewarm_dino_assets(&game);
     initialize_audio(&game);
+    if (sdl3_splash_show(game.window, game.drawing_surface,
+                         game.audio_ready ? game.beep_stream : NULL,
+                         "SPLASH") == SDL3_SPLASH_QUIT) {
+        shutdown_game(&game);
+        return 0;
+    }
+    game.vram_shadow_valid = false;
     game.last_ticks = (Uint32)SDL_GetTicks();
     game.run_speed = INITIAL_RUN_SPEED;
     game.dino_y_fp = (GROUND_Y - runner_height(&game)) * FP_ONE;

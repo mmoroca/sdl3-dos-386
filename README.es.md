@@ -23,24 +23,34 @@ Probado y validado en silicio real de principios de los 90 (**ADL Computers Term
 
 ## Programas Incluidos
 
-Los ocho ejecutables caben holgadamente dentro del **techo físico de `~795 KB` de XMS libre** de un PC DOS con `2 MB` de RAM bajo `CWSDPMI.EXE` (`~508 KB – 574 KB` de imagen residente):
+Los doce ejecutables caben holgadamente dentro del **techo físico de `~795 KB` de XMS libre** de un PC DOS con `2 MB` de RAM bajo `CWSDPMI.EXE` (`~506 KB – 583 KB` de imagen residente `.text+.data+.bss`, `~463 KB – 532 KB` en disco tras `strip`):
 
 | Ejecutable DOS | Código Fuente | Imagen en RAM (`.text+.data+.bss`) | Qué demuestra y optimizaciones para 386 |
 | :--- | :--- | :---: | :--- |
-| **`HELLO.EXE`** | [`main.c`](main.c) | `507,928 B` | Esqueleto mínimo `320×200` `INDEX8` enlazado con `dos_compat.c` (`0 %` de tráfico ISA en reposo). |
-| **`MISTIFY.EXE`** | [`mistify.c`](mistify.c) | `512,024 B` | Salvapantallas de polígonos en coma fija `16.16` (`0` instrucciones `float`) y rotación de paleta VGA DAC. |
-| **`FONTDEMO.EXE`** | [`fontdemo.c`](fontdemo.c) | `516,632 B` | Renderizador UTF-8 multifuente (`3×5`, `5×7` y `8×8` completa en español con `áéíóúüñ` y `¡¿`) en `.rodata` (`0 B` de heap). |
-| **`SBTEST.EXE`** | [`soundtest.c`](soundtest.c) | `540,184 B` | Sintetizador entero `SDL_AUDIO_U8` (`11025 Hz` mono) y panel de diagnóstico Sound Blaster / `BLASTER`. |
-| **`MODPLAY.EXE`** | [`modplay.c`](modplay.c) | `550,424 B` | Reproductor ProTracker `.MOD` de 4 canales en coma fija entera `16.16` con refresco parcial por rectángulos sucios a `10 Hz`. |
-| **`DINO.EXE`** | [`dinorun.c`](dinorun.c) | `564,760 B` | **Dino Fall**: carga `.BMP` por streaming con `0 B` de heap transitorio, scroll `TRACK.BMP` de 1 bit + LUT `Uint32`, máscaras de colisión de 1 bit y *dirty strips* analíticos con `0` `imul`. |
-| **`SHOWCASE.EXE`** | [`showcase.c`](showcase.c) | `567,832 B` | Plantilla base de 4 paneles (info de sistema, mezclador `U8`, inspector de teclado/joystick/texto y minijuego). Véase [`SHOWCASE_GUIDE.md`](SHOWCASE_GUIDE.md). |
-| **`SHOOTER.EXE`** | [`shooter.c`](shooter.c) | `574,488 B` | Arcade espacial a pantalla completa capaz de mover **hasta 256 OVNIs simultáneos** en un `386SX` real mediante tramos RLE pre-cocinados, colisión por máscaras `Uint32` y autodisparo `F` (anti-*ghosting* 2KRO). |
+| **`HELLO.EXE`** | [`main.c`](main.c) | `506,312 B` | Esqueleto mínimo `320×200` `INDEX8` enlazado con `dos_compat.c` (`0 %` de tráfico ISA en reposo). |
+| **`MISTIFY.EXE`** | [`mistify.c`](mistify.c) | `510,408 B` | Salvapantallas de polígonos en coma fija `16.16` (`0` instrucciones `float`) y rotación de paleta VGA DAC. |
+| **`FONTDEMO.EXE`** | [`fontdemo.c`](fontdemo.c) | `515,016 B` | Renderizador UTF-8 multifuente (`3×5`, `5×7` y `8×8` completa en español con `áéíóúüñ` y `¡¿`) en `.rodata` (`0 B` de heap). |
+| **`INPUTDMO.EXE`** | [`inputdmo.c`](inputdmo.c) | `515,016 B` | Diagnóstico en tiempo real de teclado (*scancodes* SDL paginados con **RePág/AvPág**), ratón y joystick (**J** página) con **redibujo bajo demanda (`0 %` tráfico ISA en reposo)**, LUT de glifos O(1) y ratón en enteros. |
+| **`VTEST.EXE`** | [`vtest.c`](vtest.c), [`vtest_chart.h`](vtest_chart.h) | `524,232 B` | **Carta de ajuste** estrictamente `i386` para BIOS VGA/VBE frente a SDL3 (`320×200`–`1024×768`) con LUT de glifos O(1) y transición limpia entre menú BIOS y SDL3. |
+| **`SBTEST.EXE`** | [`soundtest.c`](soundtest.c) | `539,080 B` | Sintetizador entero `SDL_AUDIO_U8` (`11025 Hz` mono) y panel de diagnóstico Sound Blaster / `BLASTER`. |
+| **`MODPLAY.EXE`** | [`modplay.c`](modplay.c) | `549,320 B` | Reproductor ProTracker `.MOD` de 4 canales en coma fija entera `16.16` con refresco parcial por sub-rectángulos sucios acelerados por `dos_compat.c`. |
+| **`SHOWCASE.EXE`** | [`showcase.c`](showcase.c) | `569,288 B` | Plantilla base de 4 paneles (info de sistema, mezclador `U8` con sondeo previo de hardware, LUT de glifos O(1), fundidos solo-paleta sin copiar VRAM y minijuego). Véase [`SHOWCASE_GUIDE.md`](SHOWCASE_GUIDE.md). |
+| **`SKYHOP.EXE`** | [`skyhop.c`](skyhop.c) | `569,288 B` | Plataformas procedurales con **blitter de teselas opacas + tramos RLE**, teselado en `32 bits` (sin `__divdi3`), mezcla de audio por desplazamiento `>> 8`, carga diferida de `184 KB` de WAV, `/nosound`, silencio `M` + pausa en silencio y Top 10. |
+| **`TETSDL3.EXE`** | [`tetrisdl3.c`](tetrisdl3.c), [`tetris_rules.h`](tetris_rules.h), [`tetris_scores.h`](tetris_scores.h) | `570,824 B` | Arcade de bloques `10×20` ilustrado con **un único buffer de fondo de `64 KB` bajo demanda (`-128 KB` RAM)** y sombreado/rejilla pre-horneados, subida por sub-rectángulos sucios (`~22 KB` frente a `64 KB`), fundidos solo-paleta, carga diferida de `270 KB` de WAV, `/nosound`, silencio `M` y Top 10. |
+| **`SHOOTER.EXE`** | [`shooter.c`](shooter.c) | `578,504 B` | Arcade espacial a pantalla completa capaz de mover **hasta 256 OVNIs simultáneos** en un `386SX` real mediante tramos RLE pre-cocinados, colisión por máscaras `Uint32`, LUT de glifos O(1), fundidos solo-paleta, liberación secuencial de pantallas iniciales y autodisparo `F`. |
+| **`DINO.EXE`** | [`dinorun.c`](dinorun.c) | `582,600 B` | **Dino Fall**: scroll `TRACK.BMP` de `1 bit` + LUT `Uint32`, tramos RLE, máscaras de colisión de `1 bit`, *dirty strips* analíticos con `0` `imul`, audio pausado en silencio + respaldo por altavoz PC y `/nosound`. |
 
-![SDL3 DOS Showcase](docs/showcase.png)
+> **Entradilla reutilizable optimizada para 386 ([`sdl3_splash.h`](sdl3_splash.h)):** `DINO.EXE`, `SHOOTER.EXE`, `SKYHOP.EXE` y `TETSDL3.EXE` comparten el logotipo SDL3-DOS de 3 s (`SPLASH/`), adaptado a `386SX` de `2 MB`: `SDL3DOS.BMP` (`64 KB`) se libera justo tras copiar los píxeles al lienzo, los fundidos reprograman únicamente los 768 bytes del DAC VGA (`0 B` de copia a VRAM), `ZARVOX.WAV` no se carga sin audio o con `/nosound` y los flujos de audio pausados vuelven a pausarse al salir.
 
-![SDL3 Space Shooter](docs/shooter.png)
+### Capturas de pantalla
 
-> **Registro de diagnóstico opcional (`/L`)**: La escritura de archivos `.LOG` está **desactivada por defecto** en todos los programas para no penalizar el bucle en tiempo real con accesos FAT16 en discos IDE/CF antiguos. Pasa `/l` (o `/log`) por línea de comandos (por ejemplo `SHOOTER.EXE /L` o `SHOWCASE.EXE /L`) únicamente cuando quieras generar trazas en disco.
+| Demo | Captura | Demo | Captura |
+| :---: | :---: | :---: | :---: |
+| `SHOWCASE.EXE` | ![SDL3 DOS Showcase](docs/showcase.png) | `SHOOTER.EXE` | ![SDL3 Space Shooter](docs/shooter.png) |
+| `SKYHOP.EXE` | ![SKYHOP en DOSBox-X](docs/skyhop.png) | `TETSDL3.EXE` | ![TETSDL3 en DOSBox-X](docs/tetsdl3.png) |
+| `VTEST.EXE` | ![VTEST en DOSBox-X](docs/vteststr.png) | `INPUTDMO.EXE` | ![INPUTDMO en DOSBox-X](docs/inputdmo.png) |
+
+> **Registro de diagnóstico opcional (`/L`) y modo silencioso (`/NOSOUND`)**: La escritura de archivos `.LOG` está **desactivada por defecto** en todos los programas para no penalizar el bucle en tiempo real con accesos FAT16 en discos IDE/CF antiguos (pasa `/L` o `/LOG` cuando lo necesites). `DINO.EXE`, `SKYHOP.EXE` y `TETSDL3.EXE` admiten además `/NOSOUND` para omitir la inicialización de audio y la carga de WAVs (más la tecla `M` para silenciar la música al vuelo).
 
 ---
 
@@ -122,11 +132,13 @@ Cuatro trampas silenciosas de DJGPP disparan el uso por encima de `795 KB` si no
 
 ---
 
-### 2. Carga `.BMP` en Streaming con `0 B` de Heap y RLE Pre-Cocinado (`dinorun.c` y `shooter.c`)
+### 2. Carga de Bajo Heap, RLE Pre-Cocinado y Fondos en Buffer Único (`dinorun.c`, `shooter.c`, `skyhop.c`, `tetrisdl3.c`)
 
-- **Decodificador `.BMP` en streaming fila a fila (`IndexedBmpStream` en [`dinorun.c`](dinorun.c))**: Lee una sola línea de escaneo cada vez y construye directamente tramos opacos pre-escalados (`PreparedSpan`) y máscaras de colisión compactadas a **`1 bit/píxel`** (`8×` menos memoria que 1 byte/píxel). Al eliminar toda llamada a `SDL_LoadBMP_IO`, el enlazador con `-Wl,--gc-sections` descarta por completo el módulo `SDL_bmp.c` (`~20 KB` menos de `.text`) y el pico transitorio de heap es de **`0 bytes`**.
-- **Sondeo previo de hardware de audio ([`shooter.c`](shooter.c), [`showcase.c`](showcase.c))**: El dispositivo de audio de SDL se abre **antes** de reservar los `~291 KB` de clips `.WAV`. En portátiles `386SX` de `2 MB` sin Sound Blaster no se aloja un solo byte de audio en el heap.
-- **Liberación inmediata de pantalla de presentación ([`shooter.c`](shooter.c))**: `UFO.BMP` (`320×200`, `64 KB`) se destruye en cuanto termina o se salta con `Esc` la pantalla inicial.
+- **Decodificador `.BMP` en streaming fila a fila (`IndexedBmpStream` en [`dinorun.c`](dinorun.c))**: Lee una sola línea de escaneo cada vez y construye directamente tramos opacos pre-escalados (`PreparedSpan`) y máscaras de colisión compactadas a **`1 bit/píxel`** (`8×` menos memoria) con **`0 bytes`** de heap transitorio.
+- **Buffer único de fondo de `64 KB` bajo demanda ([`tetrisdl3.c`](tetrisdl3.c))**: En lugar de mantener `TITLE.BMP`, `RECORDS.BMP` y `GAME.BMP` simultáneamente (`192 KB`), solo reside en RAM el fondo activo (`-128 KB`), pre-horneando el sombreado y la rejilla una única vez al cargarlo.
+- **Teselas opacas + tramos RLE ([`skyhop.c`](skyhop.c) y [`shooter.c`](shooter.c))**: Las teselas 100 % opacas (`SKYMID1-4`, rellenos de suelo) copian filas completas con `memcpy`, mientras los sprites transparentes copian solo tramos opacos precalculados; `skyhop.c` usa además aritmética de `32 bits` (sin `__divdi3`), mezcla de audio `>> 8` (evitando `33.000 idiv/s`) y evita borrar dos veces el HUD y la banda opaca del cielo.
+- **Sondeo previo de hardware de audio ([`shooter.c`](shooter.c), [`showcase.c`](showcase.c), [`skyhop.c`](skyhop.c), [`tetrisdl3.c`](tetrisdl3.c))**: El dispositivo de audio de SDL se abre **antes** de reservar los `184–291 KB` de clips `.WAV`, y el `SDL_AudioStream` se pausa en silencio para evitar sobrecarga x87 `INT 7` inútil.
+- **Liberación secuencial de pantallas iniciales ([`sdl3_splash.h`](sdl3_splash.h) y [`shooter.c`](shooter.c))**: Las superficies de pantalla completa (`64 KB`) se liberan de inmediato para que `SDL3DOS.BMP` y `UFO.BMP` nunca coexistan en RAM.
 
 ---
 
@@ -171,8 +183,8 @@ Mediante `--wrap=...` de GNU `ld` (**cero parches sobre `SDL/`**), [`dos_compat.
 | `__dpmi_int` (`0x16`) | Responde al instante en modo protegido (`ZF = 1`) al sondeo `INT 16h` de SDL en cada fotograma (~60 reflexiones DPMI/s ahorradas). |
 | `SDL_SendKeyboardKey` / `SDL_SendKeyboardText` | Descarta ráfagas *typematic* hardware de `30 Hz` sobre teclas ya pulsadas (conservando `Backspace`) y evita reservas de heap en eventos de texto cuando `SDL_TextInputActive()` está inactivo. |
 | `DOSVESA_SetDisplayMode` | Protege `mode->internal == NULL` para que tarjetas VGA estándar de 1990–1991 sin BIOS VESA restauran limpiamente el modo texto `80×25` (`INT 10h AX=0003h`) al salir. |
-| `DOSVESA_UpdateWindowFramebuffer` | Ejecuta el camino completo de SDL en el fotograma 1 (programando la paleta VGA DAC `0x3C8/0x3C9`) y transfiere con `dosmemput()` solo las franjas modificadas a `0xA0000` en los siguientes. |
-| `SDL_SYS_DelayNS` | Sustituye `delay()` (`rdtsc` -> `SIGILL` en 386/486 o bloqueos en BIOS `INT 15h AH=86h`) por el temporizador hardware Intel 8254 PIT vía `uclock()` + `DOS_Yield()`. |
+| `DOSVESA_UpdateWindowFramebuffer` | Ejecuta el camino completo de SDL en el fotograma 1 (programando el DAC VGA `0x3C8/0x3C9`), sincroniza `SDL_Palette::version` automáticamente, admite **actualizaciones solo-paleta (`numrects == 0`, `0 B` a VRAM)** para fundidos instantáneos y transfiere con `dosmemput()` solo las franjas o **sub-rectángulos arbitrarios** modificados (`MODPLAY`, `TETSDL3`, `DINO`) a `0xA0000`. |
+| `SDL_SYS_DelayNS` | Sustituye `delay()` (`rdtsc` -> `SIGILL` en 386/486 o bloqueos en BIOS `INT 15h AH=86h`) por el temporizador hardware Intel 8254 PIT vía `uclock()` + `DOS_Yield()`, usando una sola multiplicación `32×32→64` (`mull`) en vez de la lenta división software `64 bits` `__udivdi3`. |
 
 ---
 
@@ -185,21 +197,18 @@ git clone --recurse-submodules https://github.com/mmoroca/sdl3-dos-386.git
 cd sdl3-dos-386
 ```
 
-2. Configura y compila todos los ejecutables `i386` recortados (`strip --strip-all`) con tu cadena cruzada DJGPP (`CMakeLists.txt` aplica automáticamente `-Os -march=i386 -mtune=i386 -fno-tree-dse -fno-dse -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--whole-archive -lemu -Wl,--no-whole-archive` y todos los `--wrap=...` cuando `CMAKE_SYSTEM_NAME=DOS`):
+2. Configura y compila los 12 ejecutables `i386` recortados (`strip --strip-all`) con tu cadena cruzada DJGPP (`CMakeLists.txt` aplica automáticamente `-Os -march=i386 -mtune=i386 -fomit-frame-pointer -fno-tree-dse -fno-dse -ffunction-sections -fdata-sections -Wl,--gc-sections -Wl,--whole-archive -lemu -Wl,--no-whole-archive` y todos los `--wrap=...` cuando `CMAKE_SYSTEM_NAME=DOS`):
 
 ```bash
-cmake -S . -B build-dos \
-  -DCMAKE_SYSTEM_NAME=DOS \
-  -DCMAKE_C_COMPILER=i586-pc-msdosdjgpp-gcc \
-  -DCMAKE_AR=i586-pc-msdosdjgpp-ar \
-  -DCMAKE_RANLIB=i586-pc-msdosdjgpp-ranlib \
-  -DCMAKE_STRIP=i586-pc-msdosdjgpp-strip \
-  -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build-dos-386 \
+  -DCMAKE_TOOLCHAIN_FILE="$PWD/SDL/build-scripts/i586-pc-msdosdjgpp.cmake" \
+  -DCMAKE_C_COMPILER=i386-pc-msdosdjgpp-gcc \
+  -DCMAKE_BUILD_TYPE=MinSizeRel
 
-cmake --build build-dos -j
+cmake --build build-dos-386 --parallel
 ```
 
-3. Copia los `.EXE` generados junto con `CWSDPMI.EXE`, `Images/` y `SHOWCASE/` a tu unidad DOS.
+3. Copia los 12 `.EXE` generados junto con `CWSDPMI.EXE`, `Images/`, `SHOWCASE/`, `SPLASH/` y `TETRIS/` a tu unidad DOS. *(La compilación elimina símbolos automáticamente en `POST_BUILD`; si recortas otro directorio a mano, `bash trimexe.sh <dir>` genera las copias en `<dir>/trim/` manteniendo sus nombres DOS 8.3 originales.)*
 
 ### Cómo Reutilizar `dos_compat` en Tus Propios Programas SDL3/DOS
 
@@ -230,5 +239,5 @@ target_link_libraries(tu_programa PRIVATE dos_compat)
 
 - **Código fuente propio en C, capa de compatibilidad 80386 (`dos_compat.c`) y utilidades Python**: Publicados bajo **Licencia MIT** — por **@mmoroca & [Arena.AI](http://arena.ai/) 2026**. Véase [`LICENSE`](LICENSE).
 - **SDL3 (`SDL/`)**: Submódulo Git externo distribuido bajo **Licencia zlib** (`https://github.com/libsdl-org/SDL`). SDL3 no se vendoriza ni cambia de licencia en este repositorio; véase [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
-- **Gráficos y sonidos de Showcase y Shooter (`SHOWCASE/`)**: Space Shooter Remastered de [Kenney](https://kenney.nl), cedidos al dominio público bajo **CC0 1.0 Universal** (atribución voluntaria; no se les aplica licencia MIT).
+- **Audio y gráficos de Showcase, Shooter, SKYHOP y TETRISDL3 (`SHOWCASE/`, `Images/PLATFORM/`, `TETRIS/`)**: Los recursos de Kenney permanecen bajo **CC0 1.0 Universal**; el arte propio y los recursos de la entradilla (`SPLASH/`, `TETRIS/*.BMP`) conservan su procedencia y condiciones originales. Véase [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 - **Sprites de Dino Fall (`Images/`)**: Creados para [`mmoroca/sdl3-dino-fall`](https://github.com/mmoroca/sdl3-dino-fall) e incluidos con autorización de `@mmoroca` (conservan sus condiciones originales; no se afirma que tengan licencia MIT).

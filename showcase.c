@@ -487,9 +487,9 @@ static bool apply_palette_brightness(ShowcaseApp *app, Uint8 level)
         level = 16;
     }
     for (index = 0; index < 256; ++index) {
-        faded[index].r = (Uint8)(((unsigned int)app->palette.base[index].r * level) / 16U);
-        faded[index].g = (Uint8)(((unsigned int)app->palette.base[index].g * level) / 16U);
-        faded[index].b = (Uint8)(((unsigned int)app->palette.base[index].b * level) / 16U);
+        faded[index].r = (Uint8)(((unsigned int)app->palette.base[index].r * level) >> 4);
+        faded[index].g = (Uint8)(((unsigned int)app->palette.base[index].g * level) >> 4);
+        faded[index].b = (Uint8)(((unsigned int)app->palette.base[index].b * level) >> 4);
         faded[index].a = SDL_ALPHA_OPAQUE;
     }
 
@@ -647,16 +647,22 @@ static const Glyph font_5x7[] = {
 
 static const Uint8 *find_glyph(char character)
 {
-    size_t index;
-    static const Uint8 blank[7] = { 0,0,0,0,0,0,0 };
+    static Uint8 lut[256][7];
+    static bool lut_ready = false;
 
-    character = (char)toupper((unsigned char)character);
-    for (index = 0; index < ARRAY_COUNT(font_5x7); ++index) {
-        if (font_5x7[index].character == character) {
-            return font_5x7[index].rows;
+    if (!lut_ready) {
+        size_t index;
+        memset(lut, 0, sizeof(lut));
+        for (index = 0; index < ARRAY_COUNT(font_5x7); ++index) {
+            unsigned char c = (unsigned char)font_5x7[index].character;
+            memcpy(lut[c], font_5x7[index].rows, 7);
+            if (c >= 'A' && c <= 'Z') {
+                memcpy(lut[c + ('a' - 'A')], font_5x7[index].rows, 7);
+            }
         }
+        lut_ready = true;
     }
-    return blank;
+    return lut[(unsigned char)character];
 }
 
 static void clear_canvas(SDL_Surface *surface)
@@ -1780,7 +1786,11 @@ static void fade_out_before_exit(ShowcaseApp *app)
         const Uint64 now = SDL_GetTicks();
         update_palette_fade(app, now);
         feed_audio_queue(app);
-        (void)draw_frame(app, now);
+        if (app->canvas == app->window_surface) {
+            (void)SDL_UpdateWindowSurfaceRects(app->window, NULL, 0);
+        } else {
+            (void)draw_frame(app, now);
+        }
         SDL_Delay(FADE_STEP_MS);
     }
 }
